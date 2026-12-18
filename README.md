@@ -136,6 +136,36 @@ audit. It is small enough to read in full, and the encryption uses only
 the browser's built-in Web Crypto. Judge it yourself before you trust it
 with anything important.
 
+### Is it safe against quantum computers?
+
+**Yes, as far as anyone knows.** Quantum computers threaten public-key
+cryptography (RSA, elliptic curves), the subject of the
+[NSA's December 2026 advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF).
+DocLock uses none. It encrypts with AES-256, which is on the NSA's list of
+algorithms approved against quantum attacks
+([CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite)).
+
+That list names SHA-384 and SHA-512 but not SHA-256, which DocLock uses to
+turn your password into a key. SHA-256 is not broken. The list is written
+for secrets up to Top Secret and keeps one high level for everything, so it
+leaves out the smaller sizes, AES-128 among them. A hash is as strong as
+its output is long, and SHA-256's is the shortest of the three. In DocLock
+that length is not the limit: A password of 6 random words has about 78
+bits of unpredictability, far below the hash's 256, so the password would
+give way long before the hash. A longer hash would change nothing an
+attacker can do. A long, random password does: See
+[Choosing a good password](#choosing-a-good-password).
+
+In theory a quantum computer could also guess passwords faster
+([Grover's algorithm](https://en.wikipedia.org/wiki/Grover%27s_algorithm)),
+but every guess must still run the 600,000 rounds one after another, which
+keeps that far out of reach.
+
+The connection to Google does rely on public-key cryptography, the
+browser's and Google's. Only the encrypted block travels over it, never
+your password or your text. Traffic recorded today and broken later gives
+the same block that is already in the doc.
+
 ### What if DocLock disappears?
 
 Your text stays readable. The format is documented and uses standard
