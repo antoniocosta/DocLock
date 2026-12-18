@@ -146,9 +146,11 @@ algorithms approved against quantum attacks
 ([CNSA 2.0](https://en.wikipedia.org/wiki/Commercial_National_Security_Algorithm_Suite)).
 
 That list names SHA-384 and SHA-512 but not SHA-256, which DocLock uses to
-turn your password into a key. SHA-256 is not broken. The list is written
-for secrets up to Top Secret and keeps one high level for everything, so it
-leaves out the smaller sizes, AES-128 among them. A hash is as strong as
+turn your password into a key. SHA-256 is not broken: The same list
+recommends a signature scheme built on it (LMS SHA-256/192). The list is
+written for every US classification level, up to Top Secret, and keeps one
+high level for everything, so it leaves out the smaller sizes, AES-128
+among them. A hash is as strong as
 its output is long, and SHA-256's is the shortest of the three. In DocLock
 that length is not the limit: A password of 6 random words has about 78
 bits of unpredictability, far below the hash's 256, so the password would
