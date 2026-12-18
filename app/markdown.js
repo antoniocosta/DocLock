@@ -57,8 +57,13 @@ export function render(md, { lines: withLines = false, base = 0, depth = 0 } = {
       out.push(`<pre${at(start + 1)}><code>${esc(body.join('\n'))}</code></pre>`);
       continue;
     }
-    const h = line.match(/^\s*(#{1,6})\s+(.*?)\s*#*\s*$/);
-    if (h) { out.push(`<h${h[1].length}${at(i)}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
+    const h = line.match(/^\s*(#{1,6})\s+/);
+    if (h) { // its text, less closing #s: Cut by hand, as one pattern for the whole line is slow on long runs of spaces
+      let text = line.slice(h[0].length).trimEnd(), end = text.length;
+      while (text[end - 1] === '#') end--;
+      text = text.slice(0, end).trimEnd();
+      out.push(`<h${h[1].length}${at(i)}>${inline(text)}</h${h[1].length}>`); i++; continue;
+    }
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
 
     if (/^\s*>/.test(line)) { // quote: Its lines, rendered on their own

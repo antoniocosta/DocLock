@@ -120,7 +120,7 @@ app walks you through it. See [Install](#install).
 
 ### Can I check all this myself?
 
-Yes, all the code is here and fully auditable: About 2,400 lines of plain
+Yes, all the code is here and fully auditable: About 2,600 lines of plain
 HTML, CSS and JavaScript in [`app/`](app/), with no libraries and no build
 step, so what you read is exactly what runs in your browser. The encryption
 is in [`app/cipher.js`](app/cipher.js) (about 170 lines). Your browser's
@@ -381,6 +381,12 @@ short password you might forget.
   rewrite the decoy, and they are in the page while your text is open.
 - **One password per doc.** Use different ones, and a leaked password
   opens only its own doc.
+- **A new password does not lock earlier versions.** Changing a doc's
+  password encrypts the doc as it is now. The old password still opens the
+  earlier versions in Google Docs' version history and the ones kept in
+  your browser. If a password leaked, treat what the doc held until then
+  as exposed: Change those secrets themselves, or move the text to a new
+  doc and delete the old one.
 - **Nothing else leaves your device.** The only network traffic is the app's
   own files, Google sign-in (with your name and photo), and the Docs and
   Drive calls that create, read and write the encrypted doc

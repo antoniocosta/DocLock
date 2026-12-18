@@ -54,6 +54,25 @@ test('odd input never hangs and always renders', () => {
   }
 });
 
+test('headings: The same result as the one-pattern match it replaced, and quick on long runs of spaces', () => {
+  const old = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
+  const bits = ['#', '##', '######', '#######', ' ', '  ', '\t', 'a', 'b c', '# ', ' #', '\u00a0', 'é'];
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  for (let n = 0; n < 200000; n++) {
+    let line = '';
+    for (let k = rnd(12); k > 0; k--) line += bits[rnd(bits.length)];
+    if (!line.trim() || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) continue;
+    const h = line.match(old), html = render(line);
+    if (h) assert.equal(html, `<h${h[1].length}>${h[2]}</h${h[1].length}>`, JSON.stringify(line)); // no inline Markdown in these lines
+    else assert.ok(!/^<h\d/.test(html), JSON.stringify(line));
+  }
+  const t = performance.now();
+  render('# a' + ' '.repeat(40000) + 'b');
+  render('# a' + ' '.repeat(40000) + 'b #');
+  assert.ok(performance.now() - t < 500, 'no slow match');
+});
+
 test('100,000 random inputs: only our tags, only safe links, never stuck', () => {
   const bits = ['*', '**', '_', '__', '~~', '`', '```', '#', '# ', '> ', '- ', '1. ', '- [ ] ', '- [x] ', '[', ']', '(', ')',
     '<', '>', '"', "'", '&', '\n', '\n\n', '  ', 'a', 'word', 'https://x.com/a?b=1&c=2', 'javascript:alert(1)', 'mailto:a@b.c',

@@ -185,7 +185,7 @@ ui['password-form'].onsubmit = async (ev) => {
  */
 async function resave(s) {
   try {
-    const { info } = await saveText({ session: { docId: s.docId, key: s.key, info: s.info }, text: s.saved, decoy: s.savedDecoy, google, store });
+    const { info } = await saveText({ session: { docId: s.docId, key: s.key, info: s.info }, text: s.saved, decoy: s.savedDecoy, unlock: true, google, store });
     if (session === s) { s.info = info; opened = { docId: s.docId, tabId: s.tabId, info }; }
   } catch (e) {
     if (e.code === 'tampered' && session === s) { readOnly(true); updateState(); } // changed with another tool right after this save: Read-only from here, Save dimmed
@@ -423,6 +423,7 @@ async function openEditor(docId, key, info, result) {
 }
 
 ui['draft-restore'].onclick = () => {
+  if (ui.editor.value !== session.saved && !confirm('Restore the draft? What you typed since will be lost.')) return;
   ui.editor.value = pendingDraft;
   ui.draft.hidden = true;
   updateState();

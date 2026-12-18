@@ -43,6 +43,7 @@ const MAX_ATTEMPTS = 3;
  * @param {string} p.text editor text to save
  * @param {object|null} [p.decoy] the doc's decoy (cipher.js), saved beside the text
  * @param {object} [p.readKey] the key the doc is under now, when the session's is a new one being saved (a password change)
+ * @param {boolean} [p.unlock] the save an unlock makes, with the text unchanged: Its backup is marked (store.addBackup)
  * @param {{text: string, decoy: object|null}} [p.base] what this session last read or saved: A doc that still
  *   holds exactly that, only encrypted again (an unlock elsewhere), is no conflict
  * @param {{getDocument: Function, batchUpdate: Function}} p.google
@@ -50,7 +51,7 @@ const MAX_ATTEMPTS = 3;
  * @param {(step: string) => void} [p.onStep]
  * @returns {Promise<{info: object, backupFailed: boolean, retried: boolean}>}
  */
-export async function saveText({ session, text, decoy = null, base = null, readKey = session.key, google, store, onStep = () => {} }) {
+export async function saveText({ session, text, decoy = null, unlock = false, base = null, readKey = session.key, google, store, onStep = () => {} }) {
   const { docId, key } = session;
   let info = session.info;
 
@@ -120,7 +121,7 @@ export async function saveText({ session, text, decoy = null, base = null, readK
     throw new SaveError('verify-mismatch', 'The saved doc doesn’t match. Your text is still here, and the old version is backed up.', { after });
   }
   try {
-    await store.addBackup({ docId, tabId: info.tabId, armoured: after.block.armoured, revisionId: after.revisionId, title: after.title });
+    await store.addBackup({ docId, tabId: info.tabId, armoured: after.block.armoured, revisionId: after.revisionId, title: after.title, unlock });
   } catch { /* the doc itself holds it */ }
   return { info: after, backupFailed, retried };
 }

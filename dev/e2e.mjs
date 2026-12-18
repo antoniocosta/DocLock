@@ -88,7 +88,8 @@ page.setDefaultTimeout(5000);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text())); // the fake's 401 and 400s are on purpose
-page.on('dialog', (d) => d.accept());
+const accept = (d) => d.accept();
+page.on('dialog', accept);
 
 const $ = (id) => page.locator(`#${id}`);
 const visibleStep = () => page.evaluate(() => document.querySelector('main > section:not([hidden])')?.id);
@@ -291,6 +292,48 @@ try {
     assert.equal(await $('editor').inputValue(), 'mine again, second edit');
     await $('save').click();
     await status(/^Saved at/);
+  });
+  await check('Restore asks before it replaces what was typed since the draft was offered', async () => {
+    await $('editor').fill('typed, then locked');
+    await $('back-editor').click();
+    await step('password');
+    await status(/kept as a draft/);
+    await $('password').fill(PASS);
+    await $('password-form').locator('button[type=submit]').click();
+    await step('editor');
+    await page.waitForSelector('#draft:not([hidden])');
+    await $('editor').fill('typed since');
+    const asked = [];
+    const no = (d) => { asked.push(d.message()); d.dismiss(); };
+    page.off('dialog', accept);
+    page.on('dialog', no);
+    await $('draft-restore').click();
+    page.off('dialog', no);
+    page.on('dialog', accept);
+    assert.match(asked.join(), /What you typed since will be lost/);
+    assert.equal(await $('editor').inputValue(), 'typed since', 'No: The typing stays');
+    assert.ok(await $('draft').isVisible());
+    await $('draft-restore').click(); // the confirm is accepted
+    assert.equal(await $('editor').inputValue(), 'typed, then locked');
+    await $('save').click();
+    await status(/^Saved at/);
+  });
+  await check('unlocks alone do not push older versions out of the browser: Two of their backups stay, the first and the newest', async () => {
+    const kept = () => page.evaluate(() => new Promise((res) => { const r = indexedDB.open('doclock'); r.onsuccess = () => { const q = r.result.transaction('backups').objectStore('backups').getAll(); q.onsuccess = () => res(q.result.filter((b) => b.docId === JSON.parse(sessionStorage.getItem('doclock.open') || '{}').docId || true).map((b) => ({ id: b.id, docId: b.docId, unlock: !!b.unlock }))); }; }));
+    const mine = async () => { const all = await kept(), doc = all.at(-1).docId; return all.filter((b) => b.docId === doc); };
+    const again = async () => { await $('back-editor').click(); await step('password'); await $('password').fill(PASS); await $('password-form').locator('button[type=submit]').click(); await step('editor'); await page.waitForTimeout(300); };
+    await again();
+    await again();
+    const two = await mine();
+    assert.deepEqual(two.slice(-3).map((b) => b.unlock), [false, true, true], 'the save, then two unlocks');
+    await again();
+    await again();
+    const four = await mine();
+    assert.deepEqual(four.slice(-3).map((b) => b.unlock), [false, true, true]);
+    assert.equal(four.at(-3).id, two.at(-3).id, 'the saved version is still there');
+    assert.equal(four.at(-2).id, two.at(-2).id, 'and the first unlock after it');
+    assert.notEqual(four.at(-1).id, two.at(-1).id, 'the newest took the place of the one before');
+    assert.equal(four.length, two.length);
   });
   await check('reload picks up a change made elsewhere', async () => {
     await editElsewhere(D1, 'reloaded text');

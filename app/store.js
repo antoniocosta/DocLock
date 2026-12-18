@@ -68,11 +68,23 @@ async function tx(name, mode, fn) {
 
 /** The ciphertexts kept for a doc, oldest first: [{ tabId, armoured, at, … }]. */
 export const getBackups = (docId) => tx('backups', 'readonly', (s) => s.index('doc').getAll(docId));
-/** Keeps a ciphertext of the doc, unless it is the newest one kept already; only the newest 20 per doc stay. */
-export const addBackup = ({ docId, tabId, armoured, revisionId, title }) => tx('backups', 'readwrite', (s) => {
+/**
+ * Keeps a ciphertext of the doc's tab, unless it is the newest one kept already; only the newest 20 per doc stay.
+ * unlock: Written by an unlock, so the text is as it was. A third such one in a row takes the place of the second,
+ * so that unlocks alone never push older versions out. The first stays: The next unlock may be with a decoy
+ * password, and its save holds the decoy alone.
+ */
+export const addBackup = ({ docId, tabId, armoured, revisionId, title, unlock = false }) => tx('backups', 'readwrite', (s) => {
+  const last = []; // this tab's two newest
   s.index('doc').openCursor(docId, 'prev').onsuccess = (ev) => {
-    if (ev.target.result?.value.armoured === armoured) return;
-    s.add({ docId, tabId, armoured, revisionId, title, at: Date.now() });
+    const c = ev.target.result;
+    if (c && last.length < 2) {
+      if (c.value.tabId === tabId) last.push({ id: c.primaryKey, unlock: c.value.unlock, same: c.value.armoured === armoured });
+      return c.continue();
+    }
+    if (last[0]?.same) return;
+    if (unlock && last[0]?.unlock && last[1]?.unlock) s.delete(last[0].id);
+    s.add({ docId, tabId, armoured, revisionId, title, at: Date.now(), ...(unlock && { unlock }) });
     s.index('doc').getAllKeys(docId).onsuccess = (e) => e.target.result.slice(0, -20).forEach((k) => s.delete(k));
   };
 });
